@@ -12,6 +12,16 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the Wekiwi integration, created from the Gladys JavaScript template.
+- First version of the Wekiwi integration: a monthly price calendar (€/kWh) typed in the configuration, exposed as a device with the current and next month prices.
+- `price_changed` scene trigger, `refresh_prices` scene action and `price_status` dashboard widget.
+- `check_calendar` configuration action, documentation and manifest texts in English, French, German and Spanish; available in France only.
+
+### Removed
+
+- The template demo devices (weather station, switch, light, plug, motion sensor, camera), the Open-Meteo example and their manifest entries, tests and documentation.
+
+### Changed
+
+- The SDK `@gladysassistant/integration-sdk` is already at its latest version (0.16.1).
 
 [Unreleased]: https://github.com/gboulvin/gladys-wekiwi/commits/main

@@ -3,176 +3,188 @@
   "type": "device",
   "name": "Wekiwi",
   "description": {
-    "en": "Prix indexés sur le marché de gros mensuellement : calendrier mensuel",
-    "fr": "Intégration Wekiwi pour Gladys Assistant.",
-    "de": "Wekiwi-Integration für Gladys Assistant.",
-    "es": "Integración de Wekiwi para Gladys Assistant."
+    "en": "Wekiwi monthly wholesale-indexed electricity prices, as a monthly calendar",
+    "fr": "Prix Wekiwi indexés sur le marché de gros, avec calendrier mensuel",
+    "de": "Wekiwi-Strompreise, monatlich am Großhandelsmarkt indexiert, als Kalender",
+    "es": "Precios de Wekiwi indexados mensualmente al mercado mayorista, en calendario"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-wekiwi:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-wekiwi/main/cover.png",
   "categories": ["energy"],
-  "transports": ["local", "cloud"],
+  "transports": ["local"],
+  "countries": ["FR"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
       },
-      "links": [
-        {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
-        }
-      ]
+      "description": {
+        "en": "Wekiwi's indexed offer follows the wholesale market month by month. Copy the monthly kWh prices of your contract below, one YYYY-MM=price entry per month.",
+        "fr": "L'offre indexée de Wekiwi suit le marché de gros mois par mois. Recopiez ci-dessous les prix du kWh mensuels de votre contrat, une entrée AAAA-MM=prix par mois.",
+        "de": "Das indexierte Wekiwi-Angebot folgt dem Großhandelsmarkt Monat für Monat. Tragen Sie unten die monatlichen kWh-Preise Ihres Vertrags ein, je Monat ein Eintrag JJJJ-MM=Preis.",
+        "es": "La oferta indexada de Wekiwi sigue el mercado mayorista mes a mes. Copie abajo los precios mensuales del kWh de su contrato, una entrada AAAA-MM=precio por mes."
+      }
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "price_calendar",
+      "type": "string",
+      "label": {
+        "en": "Monthly price calendar (€/kWh)",
+        "fr": "Calendrier des prix mensuels (€/kWh)",
+        "de": "Monatlicher Preiskalender (€/kWh)",
+        "es": "Calendario de precios mensuales (€/kWh)"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "Entries separated by semicolons, in euros per kWh. A decimal comma is accepted.",
+        "fr": "Entrées séparées par des points-virgules, en euros par kWh. La virgule décimale est acceptée.",
+        "de": "Einträge durch Semikolons getrennt, in Euro pro kWh. Ein Dezimalkomma ist erlaubt.",
+        "es": "Entradas separadas por punto y coma, en euros por kWh. Se acepta la coma decimal."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "placeholder": {
+        "en": "e.g. 2026-01=0.1523;2026-02=0.1480",
+        "fr": "ex. 2026-01=0.1523;2026-02=0.1480",
+        "de": "z. B. 2026-01=0.1523;2026-02=0.1480",
+        "es": "p. ej. 2026-01=0.1523;2026-02=0.1480"
       },
-      "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "required": true
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "check_calendar",
+      "label": {
+        "en": "Check the calendar",
+        "fr": "Vérifier le calendrier",
+        "de": "Kalender prüfen",
+        "es": "Comprobar el calendario"
+      },
+      "timeout_seconds": 15
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "price_changed",
+      "label": {
+        "en": "Monthly price changed",
+        "fr": "Prix mensuel modifié",
+        "de": "Monatspreis geändert",
+        "es": "Precio mensual modificado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The kWh price changed with the turn of the month.",
+        "fr": "Le prix du kWh a changé au passage du mois.",
+        "de": "Der kWh-Preis hat sich zum Monatswechsel geändert.",
+        "es": "El precio del kWh cambió con el cambio de mes."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
+          "key": "direction",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": { "en": "Direction", "fr": "Sens", "de": "Richtung", "es": "Sentido" },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "increase",
+              "label": { "en": "Increase", "fr": "Hausse", "de": "Anstieg", "es": "Subida" }
+            },
+            {
+              "value": "decrease",
+              "label": { "en": "Decrease", "fr": "Baisse", "de": "Rückgang", "es": "Bajada" }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "price",
+          "type": "number",
+          "label": {
+            "en": "New price (€/kWh)",
+            "fr": "Nouveau prix (€/kWh)",
+            "de": "Neuer Preis (€/kWh)",
+            "es": "Nuevo precio (€/kWh)"
+          }
+        },
+        {
+          "key": "previous_price",
+          "type": "number",
+          "label": {
+            "en": "Previous price (€/kWh)",
+            "fr": "Ancien prix (€/kWh)",
+            "de": "Bisheriger Preis (€/kWh)",
+            "es": "Precio anterior (€/kWh)"
+          }
+        },
+        {
+          "key": "month",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": { "en": "Month", "fr": "Mois", "de": "Monat", "es": "Mes" }
+        },
+        {
+          "key": "direction",
+          "type": "string",
+          "label": { "en": "Direction", "fr": "Sens", "de": "Richtung", "es": "Sentido" }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "refresh_prices",
+      "label": {
+        "en": "Refresh the prices",
+        "fr": "Actualiser les prix",
+        "de": "Preise aktualisieren",
+        "es": "Actualizar los precios"
+      },
       "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+        "en": "Re-read the price calendar and publish the prices of the month.",
+        "fr": "Relit le calendrier et publie les prix du mois.",
+        "de": "Liest den Preiskalender neu und veröffentlicht die Monatspreise.",
+        "es": "Vuelve a leer el calendario y publica los precios del mes."
       },
       "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "price",
+          "type": "number",
+          "label": {
+            "en": "Price of the month (€/kWh, -1 if unknown)",
+            "fr": "Prix du mois (€/kWh, -1 si inconnu)",
+            "de": "Monatspreis (€/kWh, -1 wenn unbekannt)",
+            "es": "Precio del mes (€/kWh, -1 si se desconoce)"
+          }
+        },
+        {
+          "key": "month",
+          "type": "string",
+          "label": { "en": "Month", "fr": "Mois", "de": "Monat", "es": "Mes" }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "price_status",
+      "label": {
+        "en": "Wekiwi prices",
+        "fr": "Prix Wekiwi",
+        "de": "Wekiwi-Preise",
+        "es": "Precios Wekiwi"
       },
-      "icon": "activity",
+      "description": {
+        "en": "Price per kWh of the current and next month.",
+        "fr": "Prix du kWh du mois en cours et du mois prochain.",
+        "de": "kWh-Preis des aktuellen und des nächsten Monats.",
+        "es": "Precio del kWh del mes actual y del próximo."
+      },
+      "icon": "zap",
       "action_timeout_seconds": 15
     }
   ]

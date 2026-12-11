@@ -2,92 +2,51 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { DEVICE_BLUEPRINTS } from '../src/devices/index.js';
-import { MOTION_DETECTED_TRIGGER, motionSensor } from '../src/devices/motionSensor.js';
+import { priceCalendar, resetLastPrice } from '../src/devices/priceCalendar.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
 import { normalizeConfig } from '../src/config.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
 );
-const config = normalizeConfig();
-
 const declarationOf = (list, key) => manifest[list].find((entry) => entry.key === key);
 const keysOf = (list) => (list ?? []).map((entry) => entry.key);
-const deviceIdOf = (gladys, key) =>
-  DEVICE_BLUEPRINTS.find((bp) => bp.key === key).deviceExternalId(gladys);
 
-// Let the async interval callback run to completion.
-const flush = () => new Promise((resolve) => setImmediate(resolve));
-
-test('the motion sensor fires one motion_detected event per detection, none on the clear', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+test('price_changed data only carries declared keys, with valid filter values', async () => {
+  resetLastPrice();
   const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'one detection, one event');
-    assert.equal(gladys.fake.sceneEvents[0].key, MOTION_DETECTED_TRIGGER);
-    assert.equal(gladys.fake.states.at(-1).state, 1, 'the state is still published');
-
-    t.mock.timers.tick(10_000);
-    await flush();
-    assert.equal(gladys.fake.states.at(-1).state, 0, 'the detection is cleared');
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'the clear fires no event');
-  } finally {
-    stopPush();
-  }
-});
-
-test('motion_detected data only carries keys the trigger declares', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-  } finally {
-    stopPush();
-  }
+  const config = normalizeConfig({ price_calendar: '2026-11=0.15;2026-12=0.12' });
+  await priceCalendar.onPoll(gladys, config, new Date(2026, 10, 30));
+  await priceCalendar.onPoll(gladys, config, new Date(2026, 11, 1));
   const [{ data }] = gladys.fake.sceneEvents;
-  const trigger = declarationOf('scene_triggers', MOTION_DETECTED_TRIGGER);
-  // The core keeps the `fields` keys (filters) and the `variables` keys
-  // (exposed to the scene): any other key would be silently dropped.
+  const trigger = declarationOf('scene_triggers', 'price_changed');
   const declared = [...keysOf(trigger.fields), ...keysOf(trigger.variables)];
   for (const [key, value] of Object.entries(data)) {
     assert.ok(declared.includes(key), `data.${key} is not declared, the core would drop it`);
-    assert.ok(value === null || typeof value !== 'object', `data.${key} must be a primitive`);
+    assert.ok(value === null || typeof value !== 'object');
   }
-  // A `"source": "devices"` filter stores a device external_id.
-  assert.equal(data.device, deviceIdOf(gladys, 'motion-sensor'));
-  const targets = trigger.fields.find((field) => field.key === 'target').options;
-  assert.ok(
-    targets.some((option) => option.value === data.target),
-    `data.target "${data.target}" must be one of the filter options`,
-  );
+  const options = trigger.fields.find((f) => f.key === 'direction').options;
+  assert.ok(options.some((o) => o.value === data.direction));
 });
 
-test('identify_device signals the chosen device and returns the declared outputs', async () => {
+test('refresh_prices publishes the prices and returns the declared outputs', async () => {
   const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'light') },
-    config,
-  });
-  assert.deepEqual(outputs, { signalled: true });
-  const declared = keysOf(declarationOf('scene_actions', 'identify_device').outputs);
-  for (const key of Object.keys(outputs)) {
-    assert.ok(declared.includes(key), `output "${key}" is not declared, the core would drop it`);
-  }
+  const month = new Date();
+  const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
+  const config = normalizeConfig({ price_calendar: `${key}=0.2` });
+  const outputs = await SCENE_ACTIONS.refresh_prices(gladys, { fields: {}, config });
+  assert.deepEqual(outputs, { month: key, price: 0.2 });
+  const declared = keysOf(declarationOf('scene_actions', 'refresh_prices').outputs);
+  for (const name of Object.keys(outputs)) assert.ok(declared.includes(name));
+  assert.equal(gladys.fake.lastState(priceCalendar.featureIds(gladys).price), 0.2);
 });
 
-test('identify_device reports a device that cannot signal itself through its output', async () => {
-  // Not a failure: a scene action is never a condition, the scene author
-  // gates the following actions on the output instead.
+test('refresh_prices answers -1 when the month has no price, and fires no event', async () => {
   const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'weather-station') },
-    config,
+  const outputs = await SCENE_ACTIONS.refresh_prices(gladys, {
+    fields: {},
+    config: normalizeConfig(),
   });
-  assert.deepEqual(outputs, { signalled: false });
+  assert.equal(outputs.price, -1);
+  assert.equal(gladys.fake.sceneEvents.length, 0);
 });
