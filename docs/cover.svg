@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <rect width="800" height="534" fill="#1f2a44"/>
+  <rect x="60" y="150" width="300" height="280" rx="20" fill="#ffffff"/>
+  <rect x="60" y="150" width="300" height="60" rx="20" fill="#7ed957"/>
+  <rect x="60" y="190" width="300" height="20" fill="#7ed957"/>
+  <g fill="#1f2a44">
+    <rect x="95" y="235" width="40" height="30" rx="5"/><rect x="150" y="235" width="40" height="30" rx="5"/>
+    <rect x="205" y="235" width="40" height="30" rx="5"/><rect x="260" y="235" width="40" height="30" rx="5"/>
+    <rect x="95" y="285" width="40" height="30" rx="5"/><rect x="150" y="285" width="40" height="30" rx="5"/>
+    <rect x="205" y="285" width="40" height="30" rx="5" fill="#7ed957"/><rect x="260" y="285" width="40" height="30" rx="5"/>
+  </g>
+  <polyline points="95,400 150,370 205,385 260,350 320,365" fill="none" stroke="#1f2a44" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="250,95 215,165 245,165 232,220 285,140 252,140" fill="#ffd23f" transform="translate(150,-20)"/>
+  <text x="400" y="290" font-family="sans-serif" font-size="96" font-weight="bold" fill="#ffffff">Wekiwi</text>
+  <text x="404" y="340" font-family="sans-serif" font-size="30" fill="#7ed957">€/kWh · calendrier mensuel</text>
+</svg>

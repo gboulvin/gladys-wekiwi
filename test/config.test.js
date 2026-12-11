@@ -1,33 +1,51 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeConfig, DEFAULT_CONFIG } from '../src/config.js';
+import { monthKey, nextMonthKey, parseCalendar, pricesAt } from '../src/calendar.js';
 
-test('normalizeConfig returns the defaults when called with no argument', () => {
-  assert.deepEqual(normalizeConfig(), DEFAULT_CONFIG);
+test('normalizeConfig returns an empty calendar by default', () => {
+  const config = normalizeConfig();
+  assert.equal(config.price_calendar, DEFAULT_CONFIG.price_calendar);
+  assert.equal(config.prices.size, 0);
+  assert.deepEqual(config.calendarErrors, []);
 });
 
-test('normalizeConfig keeps user values over the defaults', () => {
-  const config = normalizeConfig({ latitude: 45.5, longitude: -73.6, unit: 'fahrenheit' });
-  assert.equal(config.latitude, 45.5);
-  assert.equal(config.longitude, -73.6);
-  assert.equal(config.unit, 'fahrenheit');
+test('parseCalendar reads semicolons, new lines and decimal commas', () => {
+  const { prices, errors } = parseCalendar('2026-01=0.15;2026-02 = 0,14\n2026-03:0.13;');
+  assert.deepEqual(
+    [...prices],
+    [
+      ['2026-01', 0.15],
+      ['2026-02', 0.14],
+      ['2026-03', 0.13],
+    ],
+  );
+  assert.deepEqual(errors, []);
 });
 
-test('normalizeConfig coerces numeric strings coming from a form', () => {
-  const config = normalizeConfig({ latitude: '48.8', longitude: '2.3', poll_frequency: '600' });
-  assert.equal(config.latitude, 48.8);
-  assert.equal(config.longitude, 2.3);
-  assert.equal(config.poll_frequency, 600);
-  assert.equal(typeof config.poll_frequency, 'number');
+test('parseCalendar reports the invalid entries and keeps the valid ones', () => {
+  const { prices, errors } = parseCalendar('2026-13=0.1;abc;2026-04=0.2;2026-04=0.3');
+  assert.deepEqual(errors, ['2026-13=0.1', 'abc']);
+  assert.equal(prices.get('2026-04'), 0.3, 'the last entry of a month wins');
 });
 
-test('normalizeConfig falls back to the default for a missing numeric field', () => {
-  const config = normalizeConfig({ unit: 'celsius' });
-  assert.equal(config.poll_frequency, DEFAULT_CONFIG.poll_frequency);
+test('normalizeConfig keeps the parse result next to the text', () => {
+  const config = normalizeConfig({ price_calendar: '2026-01=0.15;oops' });
+  assert.equal(config.prices.get('2026-01'), 0.15);
+  assert.deepEqual(config.calendarErrors, ['oops']);
 });
 
-test('GLADYS_PREFER_LOCAL defaults to true and only an explicit false disables it', () => {
-  assert.equal(normalizeConfig().GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: true }).GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: false }).GLADYS_PREFER_LOCAL, false);
+test('month keys roll over the year', () => {
+  assert.equal(monthKey(new Date(2026, 11, 31)), '2026-12');
+  assert.equal(nextMonthKey(new Date(2026, 11, 31)), '2027-01');
+});
+
+test('pricesAt returns null for a month missing from the calendar', () => {
+  const { prices } = parseCalendar('2026-12=0.2');
+  assert.deepEqual(pricesAt(prices, new Date(2026, 11, 10)), {
+    month: '2026-12',
+    price: 0.2,
+    nextMonth: '2027-01',
+    nextPrice: null,
+  });
 });
